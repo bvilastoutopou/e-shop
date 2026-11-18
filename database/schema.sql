@@ -1,0 +1,65 @@
+CREATE DATABASE EshopDB;
+
+CREATE TABLE users (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    user_name VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('CUSTOMER', 'ADMIN')) DEFAULT 'CUSTOMER',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categories (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE items (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    category_id INT NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    stock INT NOT NULL,
+    image_url VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_category
+    FOREIGN KEY (category_id)
+    REFERENCES categories(id)
+);
+
+CREATE TABLE orders (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    total_price DECIMAL(10,2) NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('CART','PENDING','PAID','PROCESSING','SHIPPED','COMPLETED','CANCELED')) DEFAULT 'CART',
+    user_id INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user
+    FOREIGN KEY (user_id)
+    REFERENCES users(id)
+);
+
+CREATE TABLE order_items (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    quantity INT NOT NULL,
+    price_at_purchase DECIMAL(10,2) NOT NULL,
+    order_id INT NOT NULL,
+    item_id INT NOT NULL,
+    CONSTRAINT fk_order
+    FOREIGN KEY (order_id)
+    REFERENCES orders(id),
+    CONSTRAINT fk_item
+    FOREIGN KEY (item_id)
+    REFERENCES items(id)
+    
+);
+
+CREATE TABLE audit_logs (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    table_name VARCHAR(50) NOT NULL,
+    action_type VARCHAR(20) NOT NULL,
+    description TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+
