@@ -6,9 +6,50 @@ export function Login(){
     const [password,setPassword] = useState('');
     const [rememberMe,setRememberMe] = useState(false);
 
-    const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    const [error, setError] = useState<string | null>(null);
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const API_BASE_URL = "http://localhost:8080";
+
+    const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
-        console.log({ username, password, rememberMe });
+        setError(null);
+        setSuccessMessage(null);
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                credentials: "include",
+                body: JSON.stringify({
+                    username,
+                    password,
+                    rememberMe
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                setError(data.error || "Login failed");
+                return;
+            }
+
+            setSuccessMessage(`User ${data.username} has logged in!`);
+            setUsername("");
+            setPassword("");
+            setRememberMe(false);
+    
+        
+        } catch {
+            setError("Could not reach the server. Make sure the backend is running.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -19,6 +60,9 @@ export function Login(){
             <div>
                 <form onSubmit={handleSubmit}>
                     <h1>Login</h1>
+
+                    {error && <p role="alert">{error}</p>}
+                    {successMessage && <p>{successMessage}</p>}
 
                     <div>
                         <label htmlFor="username">Username</label>
@@ -41,7 +85,9 @@ export function Login(){
                          
                     </div>
 
-                    <button type="submit">Login</button>
+                    <button type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? "Logging in..." : "Login"}
+                    </button>
 
                     <p>
                         Don&apos;t have an account? <Link to="/register">Sign up</Link>
