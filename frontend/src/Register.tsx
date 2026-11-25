@@ -1,20 +1,19 @@
 import { useState, type SubmitEvent } from "react";
-import {Link,useNavigate} from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-export function Register(){
-    const [email,setEmail] = useState('');
-    const [username,setUsername] = useState('');
-    const [password,setPassword] = useState('');
-    const [confirmPassword,setConfirmPassword] = useState('');
+export function Register() {
+    const [email, setEmail] = useState("");
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
 
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const navigate = useNavigate();
-    
-    const API_BASE_URL = "http://localhost:8080";
 
+    const API_BASE_URL = "http://localhost:8080";
 
     const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -59,58 +58,128 @@ export function Register(){
         }
     };
 
-    
-
     return (
-        <div>
-            <div></div>
-            <div></div>
+        <div className="relative min-h-screen w-full overflow-hidden bg-white flex items-center justify-center px-4 py-8 md:px-10 xl:py-6">
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed -top-24 -right-24 h-60 w-60 md:-top-32 md:-right-32 md:h-[28rem] md:w-[28rem] xl:-top-28 xl:-right-28 xl:h-96 xl:w-96 rounded-full bg-gradient-to-br from-teal-400 via-teal-600 to-teal-800 opacity-95"
+            />
 
-            
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed bottom-0 left-0 h-32 w-full md:h-60 md:w-5/6 xl:h-48 xl:w-3/4 bg-gradient-to-tr from-teal-800 via-teal-600 to-teal-400 [clip-path:polygon(0_35%,100%_100%,0_100%)]"
+            />
 
-            <div>
-                <form onSubmit={handleSubmit}>
-                    <h1>Sign Up</h1>
+            <div className="relative z-10 w-full max-w-md md:max-w-2xl xl:max-w-2xl mx-auto bg-white/95 backdrop-blur-xs rounded-2xl md:rounded-3xl px-6 py-8 md:px-14 md:py-16 xl:px-10 xl:py-8 shadow-xl md:shadow-2xl border border-gray-100">
+                <form onSubmit={handleSubmit} className="w-full space-y-5 md:space-y-7 xl:space-y-4">
+                    <h1 className="text-3xl md:text-5xl xl:text-3xl font-bold text-gray-900 text-center md:text-left xl:text-left tracking-tight">
+                        Sign Up
+                    </h1>
 
-                    {error && <p role="alert">{error}</p>}
-                    {successMessage && <p>{successMessage}</p>}
-                    
-                    <div>
-                        <label htmlFor="email">Email</label>
-                        <input id="email" type="email" value={email} required
-                         onChange={(e) => setEmail(e.target.value)} />
+                    {error && (
+                        <p
+                            role="alert"
+                            className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 md:px-5 md:py-4 xl:px-4 xl:py-2.5 text-sm md:text-lg xl:text-sm text-red-700"
+                        >
+                            {error}
+                        </p>
+                    )}
+
+                    {successMessage && (
+                        <p className="rounded-lg bg-teal-50 border border-teal-200 px-4 py-3 md:px-5 md:py-4 xl:px-4 xl:py-2.5 text-sm md:text-lg xl:text-sm text-teal-800">
+                            {successMessage}
+                        </p>
+                    )}
+
+                    <div className="grid grid-cols-1 space-y-5 md:space-y-7 xl:space-y-0 xl:grid-cols-2 xl:gap-x-5 xl:gap-y-4">
+                        <div className="flex flex-col space-y-1.5 md:space-y-2.5 xl:space-y-1.5">
+                            <label
+                                htmlFor="email"
+                                className="text-base md:text-xl xl:text-base font-medium text-gray-700"
+                            >
+                                Email
+                            </label>
+                            <input
+                                id="email"
+                                type="email"
+                                value={email}
+                                required
+                                onChange={(e) => setEmail(e.target.value)}
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 md:px-5 md:py-4 xl:px-3.5 xl:py-2.5 text-base md:text-xl xl:text-base text-gray-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30 transition"
+                            />
+                        </div>
+
+                        <div className="flex flex-col space-y-1.5 md:space-y-2.5 xl:space-y-1.5">
+                            <label
+                                htmlFor="username"
+                                className="text-base md:text-xl xl:text-base font-medium text-gray-700"
+                            >
+                                Username
+                            </label>
+                            <input
+                                id="username"
+                                type="text"
+                                value={username}
+                                required
+                                onChange={(e) => setUsername(e.target.value)}
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 md:px-5 md:py-4 xl:px-3.5 xl:py-2.5 text-base md:text-xl xl:text-base text-gray-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30 transition"
+                            />
+                        </div>
+
+                        <div className="flex flex-col space-y-1.5 md:space-y-2.5 xl:space-y-1.5">
+                            <label
+                                htmlFor="password"
+                                className="text-base md:text-xl xl:text-base font-medium text-gray-700"
+                            >
+                                Password
+                            </label>
+                            <input
+                                id="password"
+                                type="password"
+                                value={password}
+                                required
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 md:px-5 md:py-4 xl:px-3.5 xl:py-2.5 text-base md:text-xl xl:text-base text-gray-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30 transition"
+                            />
+                        </div>
+
+                        <div className="flex flex-col space-y-1.5 md:space-y-2.5 xl:space-y-1.5">
+                            <label
+                                htmlFor="confirmPassword"
+                                className="text-base md:text-xl xl:text-base font-medium text-gray-700"
+                            >
+                                Confirm password
+                            </label>
+                            <input
+                                id="confirmPassword"
+                                type="password"
+                                value={confirmPassword}
+                                required
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 md:px-5 md:py-4 xl:px-3.5 xl:py-2.5 text-base md:text-xl xl:text-base text-gray-900 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30 transition"
+                            />
+                        </div>
                     </div>
 
-                    <div>
-                        <label htmlFor="username">Username</label>
-                        <input id="username" type="text" value={username} required
-                         onChange={(e) => setUsername(e.target.value)} />
-                    </div>
-
-                    <div>
-                        <label htmlFor="password">Password</label>
-                        <input id="password" type="password" value={password} required
-                         onChange={(e) => setPassword(e.target.value)} />
-                    </div>
-
-                    <div>
-                        <label htmlFor="confirmPassword">Confirm password</label>
-                        <input id="confirmPassword" type="password" value={confirmPassword} required
-                         onChange={(e) => setConfirmPassword(e.target.value)} />
-                    </div>
-
-            
-
-                    <button type="submit" disabled={isSubmitting}>
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="mt-2 w-full rounded-lg bg-gradient-to-r from-slate-500 via-teal-600 to-teal-700 px-4 py-3 md:py-4 xl:py-2.5 text-base md:text-xl xl:text-base font-semibold text-white shadow-sm hover:from-slate-600 hover:via-teal-700 hover:to-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer"
+                    >
                         {isSubmitting ? "Now registering..." : "Register"}
                     </button>
 
-                    <p>
-                        Already have an account? <Link to="/login">Login</Link>
+                    <p className="pt-1 text-center text-sm md:text-lg xl:text-sm font-medium text-teal-700">
+                        Already have an account?{" "}
+                        <Link
+                            to="/login"
+                            className="font-semibold text-teal-700 hover:text-teal-900 underline-offset-2 hover:underline"
+                        >
+                            Login
+                        </Link>
                     </p>
                 </form>
             </div>
-
         </div>
     );
 }
