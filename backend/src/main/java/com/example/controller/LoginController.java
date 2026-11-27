@@ -21,8 +21,8 @@ public class LoginController {
 
     private final LoginService loginService;
 
-    public LoginController(LoginService authService) {
-        this.loginService = authService;
+    public LoginController(LoginService loginService) {
+        this.loginService = loginService;
     }
 
     @PostMapping("/login")

@@ -1,0 +1,41 @@
+package com.example.controller;
+
+import com.example.dto.AddItemRequest;
+import com.example.entity.Item;
+import com.example.service.AddItemService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/items")
+@CrossOrigin(origins = "http://localhost:5173",allowCredentials = "true")
+public class AddItemController {
+
+    private final AddItemService addItemService;
+
+    public AddItemController(AddItemService addItemService) {
+        this.addItemService = addItemService;
+    }
+
+    @PostMapping(value = "/addItem", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> addItem(@ModelAttribute AddItemRequest request) {
+        try {
+            Item created = addItemService.addItem(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "id", created.getId(),
+                    "name", created.getName(),
+                    "description", created.getDescription(),
+                    "category", created.getCategory().getName(),
+                    "price", created.getPrice(),
+                    "stock", created.getStock(),
+                    "imageUrl",created.getImageUrl()
+            ));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        }
+    }
+}

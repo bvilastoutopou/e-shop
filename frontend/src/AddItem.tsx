@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type SubmitEvent } from "react";
+import { useRef,useMemo, useState, type ChangeEvent, type SubmitEvent, useEffect } from "react";
 
 export function AddItems() {
     const [name, setName] = useState("");
@@ -9,9 +9,62 @@ export function AddItems() {
     const [image, setImage] = useState<File | null>(null);
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const previewUrl = useMemo(() => (image ? URL.createObjectURL(image) : null), [image]);
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+        };
+    }, [previewUrl]);
+
+    const [error, setError] = useState<string | null>(null);
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const API_BASE_URL = "http://localhost:8080";
+
 
     const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
+        setError(null);
+        setSuccessMessage(null);
+        setIsSubmitting(true);
+
+        const formData = new FormData();
+        formData.append("name", name);
+        formData.append("description", description);
+        formData.append("category", category);
+        formData.append("price", String(price));
+        formData.append("stock", String(stock));
+        if (image) formData.append("image", image);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/items/addItem`, {
+                method: "POST",
+                credentials: "include",
+                body: formData,
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                setError(data.error || "Failed to add item");
+                return;
+            }
+
+            setSuccessMessage(`Item ${data.name} has succesfully been added!`);
+            setName("");
+            setDescription("");
+            setCategory("");
+            setPrice("");
+            setStock("");
+            setImage(null);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+        } catch {
+            setError("Could not reach the server. Make sure the backend is running.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const uploadImage = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -50,17 +103,33 @@ export function AddItems() {
                             Add Item
                         </h1>
 
+                        {error && (
+                            <p
+                                role="alert"
+                                className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 md:px-5 md:py-4 xl:px-4 xl:py-3 text-sm md:text-lg xl:text-sm text-red-700"
+                            >
+                                {error}
+                            </p>
+                            )}
+
+                        {successMessage && (
+                            <p className="rounded-lg bg-teal-50 border border-teal-200 px-4 py-3 md:px-5 md:py-4 xl:px-4 xl:py-3 text-sm md:text-lg xl:text-sm text-teal-800">
+                               {successMessage}
+                            </p>
+                        )}
+
+
                         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 xl:gap-5 items-stretch">
                             <div className="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="flex flex-col space-y-1.5">
                                     <label
-                                        htmlFor="name"
+                                        htmlFor="product-name"
                                         className="text-sm md:text-base font-medium text-slate-700"
                                     >
-                                        Name
+                                        Product Name
                                     </label>
                                     <input
-                                        id="name"
+                                        id="product-name"
                                         type="text"
                                         value={name}
                                         required
@@ -172,9 +241,10 @@ export function AddItems() {
                         <div className="flex justify-center pt-1">
                             <button
                                 type="submit"
+                                disabled={isSubmitting}
                                 className="w-full sm:w-44 rounded-xl bg-gradient-to-r from-slate-500 via-teal-600 to-teal-700 px-6 py-2.5 text-base font-semibold text-white shadow-sm hover:from-slate-600 hover:via-teal-700 hover:to-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 transition cursor-pointer"
                             >
-                                Add
+                                {isSubmitting ? "Adding item..." : "Add item"}
                             </button>
                         </div>
                     </form>
@@ -183,9 +253,9 @@ export function AddItems() {
                 <div className="w-full xl:col-span-5 flex justify-center">
                     <div className="w-full max-w-sm bg-white rounded-2xl overflow-hidden shadow-xl md:shadow-2xl border border-slate-100 flex flex-col">
                         <div className="w-full h-52 sm:h-56 bg-slate-200 overflow-hidden flex items-center justify-center">
-                            {image ? (
+                            {previewUrl ? (
                                 <img
-                                    src={URL.createObjectURL(image)}
+                                    src={previewUrl}
                                     alt={name || "Preview"}
                                     className="w-full h-full object-cover"
                                 />
@@ -201,9 +271,6 @@ export function AddItems() {
                                 </p>
                                 <p className="text-base md:text-lg font-medium text-slate-700">
                                     {price === "" ? "0 $" : `${price} $`}
-                                </p>
-                                <p className="text-sm text-slate-600 whitespace-pre-line break-words">
-                                    {description}
                                 </p>
                             </div>
 

@@ -1,24 +1,12 @@
 package com.example.dao;
 
 import com.example.entity.User;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import org.hibernate.Session;
 import org.springframework.stereotype.Repository;
 
+
 @Repository
-public class UserDao {
+public class UserDao extends BaseDao<User> {
 
-    @PersistenceContext
-    private EntityManager entityManager;
-
-    private Session getSession() {
-        return entityManager.unwrap(Session.class);
-    }
-
-    public void save(User user) {
-        getSession().persist(user);
-    }
 
     public boolean existsByEmail(String email) {
         Long count = getSession()

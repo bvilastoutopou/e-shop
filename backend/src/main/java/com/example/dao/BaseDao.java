@@ -1,0 +1,18 @@
+package com.example.dao;
+import com.example.entity.Category;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.hibernate.Session;
+
+public abstract class BaseDao<T> {
+    @PersistenceContext
+    protected EntityManager entityManager;
+
+    protected Session getSession(){
+        return entityManager.unwrap(Session.class);
+    }
+
+    public void save(T entity){
+        getSession().persist(entity);
+    }
+}
