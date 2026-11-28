@@ -25,9 +25,22 @@ public class AddItemService {
     }
 
     @Transactional
-    public Item addItem(AddItemRequest request){
+    public Item addItem(AddItemRequest request,Long id,boolean isUpdate){
         if (request == null) {
             throw new IllegalArgumentException("Add item data is required");
+        }
+
+        if(id==null && isUpdate){
+            throw new IllegalArgumentException("Id not provided");
+        }
+        Item item = null;
+
+        if(isUpdate) {
+            item = itemDao.findById(id);
+        }
+
+        if(item==null && isUpdate){
+            throw new IllegalArgumentException("Item not found");
         }
 
         String name = request.getName() == null ? "" : request.getName().trim().toLowerCase();
@@ -53,15 +66,17 @@ public class AddItemService {
             throw new IllegalArgumentException("Price must be larger than 0");
         }
 
+
         if(stock<=0){
             throw new IllegalArgumentException("Stock must be larger than 0");
         }
 
-        if (request.getImage() == null || request.getImage().isEmpty()) {
+        if (!isUpdate && (request.getImage() == null || request.getImage().isEmpty())) {
             throw new IllegalArgumentException("Image is required");
         }
 
-        if(itemDao.existsByName(name)){
+
+        if((itemDao.existsByName(name) && !isUpdate) || (isUpdate && itemDao.existsByName(name) && !name.equals(item.getName()))){
             throw new IllegalArgumentException("Item already exists");
         }
 
@@ -73,22 +88,39 @@ public class AddItemService {
             categoryDao.save(categoryEntity);
         }
 
-        String imageUrl = azureBlobService.uploadItemImage(request.getImage());
+        boolean hasNewImage = request.getImage() != null && !request.getImage().isEmpty();
+        String imageUrl = null;
+        if(hasNewImage) {
+            imageUrl = azureBlobService.uploadItemImage(request.getImage());
+        }
 
         try{
-            Item item = new Item();
+            String oldImageUrl = null;
+            if(!isUpdate){
+                item = new Item();
+
+            }else{
+                oldImageUrl = item.getImageUrl();
+            }
             item.setName(name);
             item.setDescription(description);
             item.setCategory(categoryEntity);
             item.setPrice(price);
             item.setStock(stock);
-            item.setImageUrl(imageUrl);
+
+            if(hasNewImage) {
+                item.setImageUrl(imageUrl);
+            }
 
             itemDao.save(item);
 
+            if(isUpdate && hasNewImage){
+                azureBlobService.deleteIfExists(oldImageUrl);
+            }
+
             return item;
         }catch (RuntimeException e){
-            azureBlobService.deleteIfExists(imageUrl);
+            if(imageUrl!=null)azureBlobService.deleteIfExists(imageUrl);
             throw e;
         }
 

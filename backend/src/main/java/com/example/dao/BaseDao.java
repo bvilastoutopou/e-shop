@@ -15,4 +15,10 @@ public abstract class BaseDao<T> {
     public void save(T entity){
         getSession().persist(entity);
     }
+
+    public void delete(T entity) {
+        Session session = getSession();
+        T managed = session.contains(entity) ? entity : session.merge(entity);
+        session.remove(managed);
+    }
 }

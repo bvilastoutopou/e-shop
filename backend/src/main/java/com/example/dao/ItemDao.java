@@ -16,10 +16,23 @@ public class ItemDao extends BaseDao<Item>{
                 .getResultList();
     }
 
+    public List<Item> findAll() {
+        return getSession()
+                .createQuery("SELECT i from Item i LEFT JOIN FETCH i.category", Item.class)
+                .getResultList();
+    }
+
     public boolean existsByName(String name){
         Long count = getSession().createQuery("SELECT count(i) FROM Item i WHERE i.name = :name", Long.class).
                 setParameter("name",name)
                 .uniqueResult();
         return count != null && count > 0;
+    }
+
+    public Item findById(Long id){
+        return getSession().
+                createQuery("SELECT i from Item i where i.id= :id",Item.class).
+                setParameter("id",id).
+                uniqueResult();
     }
 }

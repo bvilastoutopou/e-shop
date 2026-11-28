@@ -24,7 +24,7 @@ public class AddItemController {
     @PostMapping(value = "/addItem", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> addItem(@ModelAttribute AddItemRequest request) {
         try {
-            Item created = addItemService.addItem(request);
+            Item created = addItemService.addItem(request,null,false);
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "id", created.getId(),
                     "name", created.getName(),
