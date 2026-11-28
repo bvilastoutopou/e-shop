@@ -2,7 +2,7 @@ package com.example.controller;
 
 import com.example.dto.AddItemRequest;
 import com.example.entity.Item;
-import com.example.service.AddItemService;
+import com.example.service.ManageItemService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,10 +14,10 @@ import java.util.Map;
 @CrossOrigin(origins = "http://localhost:5173", allowCredentials = "true")
 public class UpdateItemController {
 
-    private final AddItemService addItemService;
+    private final ManageItemService manageItemService;
 
-    public UpdateItemController(AddItemService addItemService) {
-        this.addItemService = addItemService;
+    public UpdateItemController(ManageItemService manageItemService) {
+        this.manageItemService = manageItemService;
     }
 
     @PutMapping(value = "/updateItem/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -26,7 +26,7 @@ public class UpdateItemController {
             @ModelAttribute AddItemRequest request
     ) {
         try {
-            Item updated = addItemService.addItem(request, id, true);
+            Item updated = manageItemService.addItem(request, id, true);
             return ResponseEntity.ok(Map.of(
                     "id", updated.getId(),
                     "name", updated.getName(),

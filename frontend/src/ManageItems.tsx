@@ -3,13 +3,14 @@ import { ItemForm, type EditableItem } from "./ItemForm";
 import { ProductCard } from "./ProductCard";
 
 import { useLocation } from "react-router-dom";
+import { Navbar } from "./Navbar";
 
 interface LocationState {
     mode?: "add" | "edit";
     initialItem?: EditableItem | null;
 }
 
-export function AddItems() {
+export function ManageItems() {
 
     const location = useLocation();
     const state = (location.state as LocationState | null) ?? null;
@@ -39,7 +40,8 @@ export function AddItems() {
 
     return (
         <div className="min-h-screen w-full bg-slate-100 text-slate-900 flex flex-col">
-            <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-10 grid grid-cols-1 xl:grid-cols-12 items-start xl:items-center gap-8 xl:gap-10">
+            <Navbar />
+            <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-28 pb-6 sm:pt-32 md:px-8 md:pt-36 md:pb-10 grid grid-cols-1 xl:grid-cols-12 items-start xl:items-center gap-8 xl:gap-10">
                 <div className="w-full max-w-2xl mx-auto xl:max-w-none xl:col-span-7 bg-white rounded-2xl md:rounded-3xl p-5 sm:p-6 md:p-8 xl:p-9 shadow-xl md:shadow-2xl border border-slate-100">
                     <ItemForm
                         mode={mode}

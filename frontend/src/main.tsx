@@ -5,7 +5,9 @@ import { Login } from './Login.tsx';
 import { Register } from './Register.tsx';
 import { AdminDashboard } from './AdminDashboard.tsx';
 import "./index.css";
-import { AddItems } from './AddItem.tsx';
+import { ManageItems } from './ManageItems.tsx';
+import {Dashboard} from './Dashboard.tsx'
+import {Results} from './Results.tsx'
 
 
 createRoot(document.getElementById('root')!).render(
@@ -16,7 +18,9 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/addItem" element={<AddItems />}></Route>
+        <Route path="/admin/manage/items" element={<ManageItems />}></Route>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/results" element={<Results />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

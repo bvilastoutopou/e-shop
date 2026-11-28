@@ -8,17 +8,19 @@ import com.example.entity.Category;
 import com.example.entity.Item;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 
 @Service
-public class AddItemService {
+public class ManageItemService {
 
     private final ItemDao itemDao;
     private final CategoryDao categoryDao;
     private final AzureBlobService azureBlobService;
 
-    public AddItemService(ItemDao itemDao,CategoryDao categoryDao,AzureBlobService azureBlobService){
+    public ManageItemService(ItemDao itemDao, CategoryDao categoryDao, AzureBlobService azureBlobService){
         this.itemDao = itemDao;
         this.categoryDao = categoryDao;
         this.azureBlobService = azureBlobService;
@@ -89,14 +91,17 @@ public class AddItemService {
         }
 
         boolean hasNewImage = request.getImage() != null && !request.getImage().isEmpty();
-        String imageUrl = null;
+        String imageUrl;
         if(hasNewImage) {
             imageUrl = azureBlobService.uploadItemImage(request.getImage());
+        } else {
+            imageUrl = null;
         }
 
         try{
-            String oldImageUrl = null;
+            String oldImageUrl;
             if(!isUpdate){
+                oldImageUrl = null;
                 item = new Item();
 
             }else{
@@ -115,12 +120,34 @@ public class AddItemService {
             itemDao.save(item);
 
             if(isUpdate && hasNewImage){
-                azureBlobService.deleteIfExists(oldImageUrl);
+                if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            azureBlobService.deleteIfExists(oldImageUrl);
+                        }
+                    });
+                } else {
+                    azureBlobService.deleteIfExists(oldImageUrl);
+                }
             }
 
             return item;
         }catch (RuntimeException e){
-            if(imageUrl!=null)azureBlobService.deleteIfExists(imageUrl);
+            if(imageUrl!=null){
+                if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override
+                        public void afterCompletion(int status) {
+                            if (status != STATUS_COMMITTED) {
+                                azureBlobService.deleteIfExists(imageUrl);
+                            }
+                        }
+                    });
+                } else {
+                    azureBlobService.deleteIfExists(imageUrl);
+                }
+            }
             throw e;
         }
 

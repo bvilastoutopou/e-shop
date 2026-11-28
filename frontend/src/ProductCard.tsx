@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export interface ProductItem {
     id: number;
     name: string;
@@ -11,6 +13,7 @@ export interface ProductItem {
 interface ProductCardProps {
     item: ProductItem;
     variant?: "customer" | "admin";
+    clickable? : boolean
     onAddToCart?: (item: ProductItem) => void;
     onEdit?: (item: ProductItem) => void;
 }
@@ -18,6 +21,7 @@ interface ProductCardProps {
 export function ProductCard({
     item,
     variant = "customer",
+    clickable = false,
     onAddToCart,
     onEdit,
 }: ProductCardProps) {
@@ -37,9 +41,19 @@ export function ProductCard({
 
             <div className="p-5 flex flex-col gap-4 flex-1 justify-between">
                 <div className="space-y-1.5">
-                    <p className="text-lg md:text-xl font-bold text-slate-900 break-words">
-                        {item.name}
-                    </p>
+                    {clickable ? (
+                        <Link
+                            to={`/items/${encodeURIComponent(item.name)}`}
+                            state={{ item }}
+                            className="relative inline-block text-lg md:text-xl font-bold text-slate-900 break-words transition-colors duration-200 hover:text-teal-700 cursor-pointer after:content-[''] after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-gradient-to-r after:from-slate-500 after:via-teal-600 after:to-teal-700 after:rounded-full after:transition-all after:duration-300 after:ease-out hover:after:w-full"
+                        >
+                            {item.name}
+                        </Link>
+                    ) : (
+                        <p className="text-lg md:text-xl font-bold text-slate-900 break-words">
+                            {item.name}
+                        </p>
+                    )}
                     <p className="text-base md:text-lg font-medium text-slate-700">
                         {`${item.price ?? 0} $`}
                     </p>

@@ -2,7 +2,7 @@ package com.example.controller;
 
 import com.example.dto.AddItemRequest;
 import com.example.entity.Item;
-import com.example.service.AddItemService;
+import com.example.service.ManageItemService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,16 +15,16 @@ import java.util.Map;
 @CrossOrigin(origins = "http://localhost:5173",allowCredentials = "true")
 public class AddItemController {
 
-    private final AddItemService addItemService;
+    private final ManageItemService manageItemService;
 
-    public AddItemController(AddItemService addItemService) {
-        this.addItemService = addItemService;
+    public AddItemController(ManageItemService manageItemService) {
+        this.manageItemService = manageItemService;
     }
 
     @PostMapping(value = "/addItem", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> addItem(@ModelAttribute AddItemRequest request) {
         try {
-            Item created = addItemService.addItem(request,null,false);
+            Item created = manageItemService.addItem(request,null,false);
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "id", created.getId(),
                     "name", created.getName(),
