@@ -8,6 +8,7 @@ import "./index.css";
 import { ManageItems } from './ManageItems.tsx';
 import {Dashboard} from './Dashboard.tsx'
 import {Results} from './Results.tsx'
+import { ItemPage } from './ItemPage.tsx';
 
 
 createRoot(document.getElementById('root')!).render(
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/admin/manage/items" element={<ManageItems />}></Route>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/results" element={<Results />} />
+        <Route path="/items/:name" element={<ItemPage/>} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

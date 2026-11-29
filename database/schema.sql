@@ -29,7 +29,7 @@ CREATE TABLE items (
 CREATE TABLE orders (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     total_price DECIMAL(10,2) NOT NULL CHECK (total_price >= 0),
-    status VARCHAR(20) NOT NULL CHECK (status IN ('CART','PENDING','PAID','PROCESSING','SHIPPED','COMPLETED','CANCELED')) DEFAULT 'CART',
+    status VARCHAR(20) NOT NULL CHECK (status IN ('CART','PENDING','ACCEPTED','SHIPPED','COMPLETED','CANCELED')) DEFAULT 'CART',
     user_id INT NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_user
@@ -49,8 +49,9 @@ CREATE TABLE order_items (
     ON DELETE CASCADE,
     CONSTRAINT fk_item
     FOREIGN KEY (item_id)
-    REFERENCES items(id)
-    
+    REFERENCES items(id),
+    CONSTRAINT uq_order_item 
+    UNIQUE (order_id, item_id)
 );
 
 CREATE TABLE audit_logs (
