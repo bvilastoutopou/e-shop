@@ -39,10 +39,10 @@ export function ManageItems() {
         const previewUrl = uploadedPreviewUrl ?? initialItem?.imageUrl ?? null;
 
     return (
-        <div className="min-h-screen w-full bg-slate-100 text-slate-900 flex flex-col">
+        <div className="min-h-screen w-full bg-zinc-50 text-zinc-900 flex flex-col">
             <Navbar />
-            <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-28 pb-6 sm:pt-32 md:px-8 md:pt-36 md:pb-10 grid grid-cols-1 xl:grid-cols-12 items-start xl:items-center gap-8 xl:gap-10">
-                <div className="w-full max-w-2xl mx-auto xl:max-w-none xl:col-span-7 bg-white rounded-2xl md:rounded-3xl p-5 sm:p-6 md:p-8 xl:p-9 shadow-xl md:shadow-2xl border border-slate-100">
+            <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-20 pb-6 sm:px-6 sm:pt-24 md:px-8 md:pt-26 lg:px-10 lg:pt-28 xl:pt-24 md:pb-10 grid grid-cols-1 xl:grid-cols-12 items-start xl:items-center gap-6 md:gap-8 xl:gap-10">
+                <div className="w-full max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto xl:max-w-none xl:col-span-7 bg-white rounded-md p-5 sm:p-6 md:p-8 lg:p-10 xl:p-8 shadow-md border border-zinc-200">
                     <ItemForm
                         mode={mode}
                         initialItem={initialItem}

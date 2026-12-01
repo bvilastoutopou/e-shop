@@ -76,28 +76,28 @@ export function Results() {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-zinc-50 text-zinc-900">
             <Navbar
                 search={search}
                 setSearch={setSearch}
                 onSearch={handleSearch}
             />
 
-            <main className="pt-32 md:pt-40 xl:pt-28 px-6 pb-24 max-w-7xl mx-auto">
-                {loading && <p className="text-slate-600">Searching for "{initialQ}"...</p>}
+            <main className="pt-20 sm:pt-24 lg:pt-28 xl:pt-24 px-4 sm:px-6 lg:px-10 pb-24 max-w-7xl mx-auto">
+                {loading && <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-600">Searching for "{initialQ}"...</p>}
 
-                {!loading && error && <p className="text-red-600">{error}</p>}
+                {!loading && error && <p className="rounded-sm bg-rose-50 border border-rose-200 px-4 py-3 text-sm sm:text-base lg:text-lg xl:text-sm text-rose-700">{error}</p>}
 
                 {!loading && !error && !initialQ && (
-                    <p className="text-slate-500">Type a product name in the search bar to get started.</p>
+                    <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-500">Type a product name in the search bar to get started.</p>
                 )}
 
                 {!loading && !error && initialQ && items.length === 0 && (
-                    <p className="text-slate-500">No items matched "{initialQ}".</p>
+                    <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-500">No items matched "{initialQ}".</p>
                 )}
 
                 {!loading && !error && items.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
                         {items.map((item) => (
                             <ProductCard
                                 key={item.id}
@@ -113,7 +113,7 @@ export function Results() {
             <button
                 type="button"
                 aria-label="Shopping cart"
-                className="fixed md:w-30 md:text-5xl flex items-center justify-center md:h-30 text-2xl xl:text-2xl bottom-6 right-6 z-20 w-18 h-18 xl:w-14 xl:h-14 text-white bg-gradient-to-br from-teal-400 via-teal-600 to-teal-800 rounded-full"
+                className="fixed bottom-6 right-6 z-20 flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-14 xl:h-14 text-white bg-gradient-to-br from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer"
             >
                 <div className="relative flex items-center justify-center">
                     <svg
@@ -124,7 +124,7 @@ export function Results() {
                         strokeWidth={2}
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        className="w-7 h-7 md:w-12 md:h-12 xl:w-6 xl:h-6"
+                        className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 lg:w-9 lg:h-9 xl:w-6 xl:h-6"
                     >
                         <circle cx="8" cy="21" r="1" />
                         <circle cx="19" cy="21" r="1" />
@@ -132,7 +132,7 @@ export function Results() {
                     </svg>
 
                     {cartCount != null && (
-                        <span className="absolute -top-2 -right-2.5 flex items-center justify-center min-w-5 h-5 md:min-w-7 md:h-7 xl:min-w-5 xl:h-5 px-1 text-xs md:text-base xl:text-xs font-bold text-teal-900 bg-white rounded-full shadow">
+                        <span className="absolute -top-2 -right-2.5 flex items-center justify-center min-w-5 h-5 md:min-w-6 md:h-6 lg:min-w-7 lg:h-7 xl:min-w-5 xl:h-5 px-1 text-xs md:text-sm lg:text-base xl:text-xs font-bold text-indigo-900 bg-white rounded-full shadow-sm border border-zinc-200">
                             {cartCount}
                         </span>
                     )}

@@ -63,3 +63,73 @@ CREATE TABLE audit_logs (
 );
 
 
+CREATE OR REPLACE PROCEDURE add_to_cart(
+    p_user_id INT,
+    p_item_id INT,
+    p_quantity INT DEFAULT 1
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_item_price DECIMAL(10,2);
+    v_item_stock INT;
+    v_item_name VARCHAR(50);
+    v_order_id INT;
+BEGIN
+    
+    IF p_quantity IS NULL OR p_quantity <= 0 THEN
+        RAISE EXCEPTION 'Quantity must be greater than 0';
+    END IF;
+
+   
+    IF NOT EXISTS (SELECT 1 FROM users WHERE id = p_user_id) THEN
+        RAISE EXCEPTION 'User with ID % does not exist', p_user_id;
+    END IF;
+
+   
+    SELECT price, stock, name
+    INTO v_item_price, v_item_stock, v_item_name
+    FROM items
+    WHERE id = p_item_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Item with ID % does not exist', p_item_id;
+    END IF;
+
+    IF p_quantity > v_item_stock THEN
+        RAISE EXCEPTION 'Insufficient stock for "%". Available: %, Requested: %',
+            v_item_name, v_item_stock, p_quantity;
+    END IF;
+
+   
+    SELECT id
+    INTO v_order_id
+    FROM orders
+    WHERE user_id = p_user_id AND status = 'CART'
+    ORDER BY created_at DESC
+    LIMIT 1
+    FOR UPDATE;
+
+    IF v_order_id IS NULL THEN
+        INSERT INTO orders (total_price, status, user_id)
+        VALUES (0.00, 'CART', p_user_id)
+        RETURNING id INTO v_order_id;
+    END IF;
+
+   
+    IF EXISTS (
+        SELECT 1
+        FROM order_items
+        WHERE order_id = v_order_id AND item_id = p_item_id
+    ) THEN
+        RAISE EXCEPTION 'Item "%" is already in the cart', v_item_name;
+    END IF;
+
+   
+    INSERT INTO order_items (quantity, price_at_purchase, order_id, item_id)
+    VALUES (p_quantity, v_item_price, v_order_id, p_item_id);
+END;
+$$;
+
+

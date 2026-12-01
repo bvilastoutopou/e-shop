@@ -30,4 +30,14 @@ public class UserDao extends BaseDao<User> {
                 .setParameter("username",username).
                 uniqueResult();
     }
+
+    public User findById(Integer id) {
+        if (id == null) {
+            return null;
+        }
+        return getSession()
+                .createQuery("SELECT u FROM User u WHERE u.id = :id", User.class)
+                .setParameter("id", id)
+                .uniqueResult();
+    }
 }

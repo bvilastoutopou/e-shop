@@ -68,23 +68,23 @@ export function AdminDashboard() {
     
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-zinc-50 text-zinc-900">
             <Navbar
             search={search}
             setSearch={setSearch}
             onSearch={() => {}}
             />
 
-            <main className="pt-32 md:pt-40 xl:pt-28 px-6 pb-24">
-                {loading && <p className="text-slate-600">Loading items...</p>}
-                {error && <p className="text-red-600">{error}</p>}
+            <main className="pt-20 sm:pt-24 lg:pt-28 xl:pt-24 px-4 sm:px-6 lg:px-10 pb-24 max-w-7xl mx-auto">
+                {loading && <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-600">Loading items...</p>}
+                {error && <p className="rounded-sm bg-rose-50 border border-rose-200 px-4 py-3 text-sm sm:text-base lg:text-lg xl:text-sm text-rose-700">{error}</p>}
 
                 {!loading && !error && filteredItems.length === 0 && (
-                    <p className="text-slate-500">No items found.</p>
+                    <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-500">No items found.</p>
                 )}
 
                 {!loading && !error && filteredItems.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
                         {filteredItems.map((item) => (
                             <ProductCard
                                 key={item.id}
@@ -98,7 +98,7 @@ export function AdminDashboard() {
                 )}
             </main>
 
-            <Link to="/admin/manage/items" state={{ mode: "add", initialItem: null }} className="fixed md:w-30 md:text-5xl flex items-center justify-center md:h-30 text-2xl xl:text-2xl bottom-6 right-6 z-20 w-18 h-18 xl:w-14 xl:h-14 text-white bg-gradient-to-br from-teal-400 via-teal-600 to-teal-800 rounded-full">
+            <Link to="/admin/manage/items" state={{ mode: "add", initialItem: null }} className="fixed bottom-6 right-6 z-20 flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-14 xl:h-14 text-2xl sm:text-3xl lg:text-4xl xl:text-2xl font-medium text-white bg-gradient-to-br from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-95 transition-all duration-200">
                 <div>+</div>
             </Link>
         </div>

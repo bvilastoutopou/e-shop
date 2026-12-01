@@ -1,5 +1,4 @@
 package com.example.dao;
-import com.example.entity.Category;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.Session;
