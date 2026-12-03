@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Navbar } from "./Navbar";
 import type { ProductItem } from "./ProductCard";
+import { useAuth } from "./AuthContext";
 
 export function ItemPage() {
     const navigate = useNavigate();
-
+    const { user } = useAuth();
     const { name } = useParams();
     const location = useLocation();
     const stateItem = (location.state as { item?: ProductItem } | null)?.item ?? null;
@@ -18,6 +19,48 @@ export function ItemPage() {
     const outOfStock = stockCount <= 0;
 
     const [search, setSearch] = useState("");
+    const [isAdding, setIsAdding] = useState(false);
+    const [cartError, setCartError] = useState<string | null>(null);
+    const [addedSuccess, setAddedSuccess] = useState(false);
+
+    const handleAddToCart = async () => {
+        if (!item || outOfStock || isAdding) return;
+
+        if (!user?.id) {
+            setCartError("Please sign in to add items to your cart");
+            return;
+        }
+
+        setIsAdding(true);
+        setCartError(null);
+        setAddedSuccess(false);
+
+        try {
+            const response = await fetch("http://localhost:8080/api/cart/add/item", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    userId: Number(user.id),
+                    itemId: item.id,
+                    quantity: qty,
+                }),
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                setCartError(data.error || "Could not add item to cart");
+                return;
+            }
+
+            setAddedSuccess(true);
+        } catch {
+            setCartError("Network error while adding item to cart");
+        } finally {
+            setIsAdding(false);
+        }
+    };
 
     function handleSearch() {
         const trimmed = search.trim();
@@ -108,12 +151,24 @@ export function ItemPage() {
 
                                 <button
                                     type="button"
-                                    disabled={outOfStock}
+                                    disabled={outOfStock || isAdding}
                                     className="w-fit rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 px-7 py-2.5 text-sm sm:text-base font-semibold text-white shadow-xs disabled:opacity-50 transition cursor-pointer"
+                                    onClick={handleAddToCart}
                                 >
-                                    Add to cart
+                                    {isAdding ? "Adding..." : "Add to cart"}
                                 </button>
                             </div>
+
+                            {cartError && (
+                                <p className="mt-2.5 text-sm font-medium text-red-600">
+                                    {cartError}
+                                </p>
+                            )}
+                            {addedSuccess && !cartError && (
+                                <p className="mt-2.5 text-sm font-medium text-emerald-700">
+                                    Added {qty} to your cart.
+                                </p>
+                            )}
                         </div>
                     </div>
                 )}
