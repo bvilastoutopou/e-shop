@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { ProductCard, type ProductItem } from "./ProductCard"; // adjust path if needed
 import { Link, useNavigate } from "react-router-dom";
 import { Navbar } from "./Navbar";
+import { AdminSidebar } from "./AdminSidebar";
 
 export function AdminDashboard() {
-
     const navigate = useNavigate();
 
     const [search, setSearch] = useState("");
@@ -13,9 +13,6 @@ export function AdminDashboard() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-
-        
-
         const controller = new AbortController();
 
         async function loadItems() {
@@ -51,9 +48,7 @@ export function AdminDashboard() {
     const filteredItems = items.filter((item) => {
         const q = search.trim().toLowerCase();
         if (!q) return true;
-        return (
-            item.name.toLowerCase().includes(q)
-        );
+        return item.name.toLowerCase().includes(q);
     });
 
     function handleEdit(item: ProductItem) {
@@ -65,40 +60,63 @@ export function AdminDashboard() {
         });
     }
 
-    
-
     return (
         <div className="min-h-screen bg-zinc-50 text-zinc-900">
             <Navbar
-            search={search}
-            setSearch={setSearch}
-            onSearch={() => {}}
+                search={search}
+                setSearch={setSearch}
+                onSearch={() => {}}
             />
 
-            <main className="pt-20 sm:pt-24 lg:pt-28 xl:pt-24 px-4 sm:px-6 lg:px-10 pb-24 max-w-7xl mx-auto">
-                {loading && <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-600">Loading items...</p>}
-                {error && <p className="rounded-sm bg-rose-50 border border-rose-200 px-4 py-3 text-sm sm:text-base lg:text-lg xl:text-sm text-rose-700">{error}</p>}
+            <div className="pt-16 flex min-h-screen">
+                <AdminSidebar activeSection="items" />
 
-                {!loading && !error && filteredItems.length === 0 && (
-                    <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-500">No items found.</p>
-                )}
-
-                {!loading && !error && filteredItems.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
-                        {filteredItems.map((item) => (
-                            <ProductCard
-                                key={item.id}
-                                item={item}
-                                clickable={true}
-                                variant="admin"
-                                onEdit={handleEdit}
-                            />
-                        ))}
+                <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 pb-24 max-w-7xl mx-auto">
+                    <div className="mb-6">
+                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900">
+                            Items
+                        </h1>
                     </div>
-                )}
-            </main>
 
-            <Link to="/admin/manage/items" state={{ mode: "add", initialItem: null }} className="fixed bottom-6 right-6 z-20 flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-14 xl:h-14 text-2xl sm:text-3xl lg:text-4xl xl:text-2xl font-medium text-white bg-gradient-to-br from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-95 transition-all duration-200">
+                    {loading && (
+                        <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-600">
+                            Loading items...
+                        </p>
+                    )}
+
+                    {error && (
+                        <p className="rounded-sm bg-rose-50 border border-rose-200 px-4 py-3 text-sm sm:text-base lg:text-lg xl:text-sm text-rose-700">
+                            {error}
+                        </p>
+                    )}
+
+                    {!loading && !error && filteredItems.length === 0 && (
+                        <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-500">
+                            No items found.
+                        </p>
+                    )}
+
+                    {!loading && !error && filteredItems.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
+                            {filteredItems.map((item) => (
+                                <ProductCard
+                                    key={item.id}
+                                    item={item}
+                                    clickable={true}
+                                    variant="admin"
+                                    onEdit={handleEdit}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </main>
+            </div>
+
+            <Link
+                to="/admin/manage/items"
+                state={{ mode: "add", initialItem: null }}
+                className="fixed bottom-6 right-6 z-20 flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-14 xl:h-14 text-2xl sm:text-3xl lg:text-4xl xl:text-2xl font-medium text-white bg-gradient-to-br from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-95 transition-all duration-200"
+            >
                 <div>+</div>
             </Link>
         </div>

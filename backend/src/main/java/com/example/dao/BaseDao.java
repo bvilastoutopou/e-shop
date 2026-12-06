@@ -20,4 +20,8 @@ public abstract class BaseDao<T> {
         T managed = session.contains(entity) ? entity : session.merge(entity);
         session.remove(managed);
     }
+
+    public EntityManager getEntityManager() {
+        return entityManager;
+    }
 }

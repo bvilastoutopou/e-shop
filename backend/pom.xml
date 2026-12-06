@@ -90,6 +90,13 @@
             <artifactId>azure-storage-blob</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>34.2.0</version>
+        </dependency>
+
+
     </dependencies>
 
 

@@ -133,3 +133,326 @@ END;
 $$;
 
 
+CREATE OR REPLACE FUNCTION update_order_total_price()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    target_order_id INT;
+BEGIN
+    target_order_id := COALESCE(NEW.order_id, OLD.order_id);
+
+    UPDATE orders
+    SET total_price = (
+        SELECT COALESCE(SUM(quantity * price_at_purchase), 0.00)
+        FROM order_items
+        WHERE order_id = target_order_id
+    )
+    WHERE id = target_order_id;
+
+    RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+CREATE TRIGGER trg_update_order_total_price
+AFTER INSERT OR UPDATE OR DELETE ON order_items
+FOR EACH ROW
+EXECUTE FUNCTION update_order_total_price();
+
+
+CREATE OR REPLACE PROCEDURE finalize_order_from_cart(p_order_id INT)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_status VARCHAR(20);
+    v_item_id INT;
+    v_item_name VARCHAR(50);
+    v_item_stock INT;
+    v_qty INT;
+BEGIN
+   SELECT status
+   INTO v_status
+   FROM orders
+   WHERE id = p_order_id
+   FOR UPDATE;
+
+   IF NOT FOUND THEN
+      RAISE EXCEPTION 'Order % does not exist', p_order_id;
+   END IF;
+   
+   IF v_status <> 'CART' THEN
+      RETURN;
+   END IF;
+   
+   IF NOT EXISTS (
+        SELECT 1
+          FROM order_items
+          WHERE order_id = p_order_id
+    ) THEN
+        RAISE EXCEPTION 'Order % has no items', p_order_id;
+    END IF;
+    
+    FOR v_item_id, v_qty IN
+        SELECT oi.item_id, oi.quantity
+          FROM order_items oi
+         WHERE oi.order_id = p_order_id
+         ORDER BY oi.item_id ASC
+    LOOP
+        SELECT name, stock
+        INTO v_item_name, v_item_stock
+        FROM items
+        WHERE id = v_item_id
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Item % does not exist', v_item_id;
+        END IF;
+
+        IF v_qty <= 0 OR v_item_stock < v_qty THEN
+            RAISE EXCEPTION 'Insufficient stock for "%". Available: %, Requested: %',
+            v_item_name, v_item_stock, v_qty;
+        END IF;
+
+        UPDATE items
+        SET stock = stock - v_qty
+        WHERE id = v_item_id;
+    END LOOP;
+    
+    UPDATE orders
+    SET status = 'PENDING',
+    created_at = CURRENT_TIMESTAMP
+    WHERE id = p_order_id;
+    
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION log_user_created()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO audit_logs (table_name, action_type, description)
+    VALUES (
+        'users',
+        'INSERT',
+        format(
+            'New user created: id=%s, username="%s", email="%s", role=%s',
+            NEW.id,
+            NEW.user_name,
+            NEW.email,
+            NEW.role
+        )
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_log_user_created
+AFTER INSERT ON users
+FOR EACH ROW
+EXECUTE FUNCTION log_user_created();
+
+CREATE OR REPLACE FUNCTION log_item_created()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_category_name VARCHAR(50);
+BEGIN
+    SELECT name
+    INTO v_category_name
+    FROM categories
+    WHERE id = NEW.category_id;
+
+    INSERT INTO audit_logs (table_name, action_type, description)
+    VALUES (
+        'items',
+        'INSERT',
+        format(
+            'New item created: id=%s, name="%s", description="%s", category="%s" (id=%s), price=%s, stock=%s, image_url="%s"',
+            NEW.id,
+            NEW.name,
+            NEW.description,
+            COALESCE(v_category_name, 'unknown'),
+            NEW.category_id,
+            NEW.price,
+            NEW.stock,
+            NEW.image_url
+        )
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_log_item_created
+AFTER INSERT ON items
+FOR EACH ROW
+EXECUTE FUNCTION log_item_created();
+
+
+CREATE OR REPLACE FUNCTION log_item_updated()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_old_category VARCHAR(50);
+    v_new_category VARCHAR(50);
+    v_changes TEXT[] := ARRAY[]::TEXT[];
+BEGIN
+    IF NEW.name IS DISTINCT FROM OLD.name THEN
+        v_changes := array_append(
+            v_changes,
+            format('name: "%s" -> "%s"', OLD.name, NEW.name)
+        );
+    END IF;
+
+    IF NEW.description IS DISTINCT FROM OLD.description THEN
+        v_changes := array_append(
+            v_changes,
+            format('description: "%s" -> "%s"', OLD.description, NEW.description)
+        );
+    END IF;
+
+    IF NEW.category_id IS DISTINCT FROM OLD.category_id THEN
+        SELECT name INTO v_old_category FROM categories WHERE id = OLD.category_id;
+        SELECT name INTO v_new_category FROM categories WHERE id = NEW.category_id;
+
+        v_changes := array_append(
+            v_changes,
+            format(
+                'category: "%s" (id=%s) -> "%s" (id=%s)',
+                COALESCE(v_old_category, 'unknown'),
+                OLD.category_id,
+                COALESCE(v_new_category, 'unknown'),
+                NEW.category_id
+            )
+        );
+    END IF;
+
+    IF NEW.price IS DISTINCT FROM OLD.price THEN
+        v_changes := array_append(
+            v_changes,
+            format('price: %s -> %s', OLD.price, NEW.price)
+        );
+    END IF;
+
+    IF NEW.stock IS DISTINCT FROM OLD.stock THEN
+        v_changes := array_append(
+            v_changes,
+            format('stock: %s -> %s', OLD.stock, NEW.stock)
+        );
+    END IF;
+
+    IF NEW.image_url IS DISTINCT FROM OLD.image_url THEN
+        v_changes := array_append(
+            v_changes,
+            format('image_url: "%s" -> "%s"', OLD.image_url, NEW.image_url)
+        );
+    END IF;
+
+    IF array_length(v_changes, 1) IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    INSERT INTO audit_logs (table_name, action_type, description)
+    VALUES (
+        'items',
+        'UPDATE',
+        format(
+            'Item updated: id=%s, name="%s" | %s',
+            NEW.id,
+            NEW.name,
+            array_to_string(v_changes, ', ')
+        )
+    );
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_log_item_updated
+AFTER UPDATE ON items
+FOR EACH ROW
+EXECUTE FUNCTION log_item_updated();
+
+
+CREATE OR REPLACE FUNCTION log_item_deleted()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_category_name VARCHAR(50);
+BEGIN
+    SELECT name
+    INTO v_category_name
+    FROM categories
+    WHERE id = OLD.category_id;
+
+    INSERT INTO audit_logs (table_name, action_type, description)
+    VALUES (
+        'items',
+        'DELETE',
+        format(
+            'Item deleted: id=%s, name="%s", description="%s", category="%s" (id=%s), price=%s, stock=%s, image_url="%s"',
+            OLD.id,
+            OLD.name,
+            OLD.description,
+            COALESCE(v_category_name, 'unknown'),
+            OLD.category_id,
+            OLD.price,
+            OLD.stock,
+            OLD.image_url
+        )
+    );
+
+    RETURN OLD;
+END;
+$$;
+
+CREATE TRIGGER trg_log_item_deleted
+AFTER DELETE ON items
+FOR EACH ROW
+EXECUTE FUNCTION log_item_deleted();
+
+
+CREATE OR REPLACE FUNCTION log_order_status_changed()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_user_name VARCHAR(255);
+BEGIN
+    
+    IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status <> 'CART' THEN
+    	SELECT user_name
+        INTO v_user_name
+        FROM users
+        WHERE id = NEW.user_id;
+        
+        INSERT INTO audit_logs (table_name, action_type, description)
+        VALUES (
+            'orders',
+            'UPDATE',
+            format(
+                'Order status changed: id=%s, user=%s, status: %s -> %s, total_price=%s',
+                NEW.id,
+                COALESCE(v_user_name, 'unknown'),
+                OLD.status,
+                NEW.status,
+                NEW.total_price
+            )
+        );
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_log_order_status_changed
+AFTER UPDATE OF status ON orders
+FOR EACH ROW
+EXECUTE FUNCTION log_order_status_changed();
+
+

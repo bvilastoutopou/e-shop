@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Navbar } from "./Navbar";
 import type { ProductItem } from "./ProductCard";
@@ -13,6 +13,7 @@ export function ItemPage() {
 
     const decodedName = name ? decodeURIComponent(name) : "";
     const [qty, setQty] = useState<number>(1);
+    const [isIncart,setIsInCart] = useState(false);
 
     const item = stateItem;
     const stockCount = item?.stock ?? 0;
@@ -22,6 +23,62 @@ export function ItemPage() {
     const [isAdding, setIsAdding] = useState(false);
     const [cartError, setCartError] = useState<string | null>(null);
     const [addedSuccess, setAddedSuccess] = useState(false);
+    const [findCartError, setFindCartError] = useState<string | null>(null);
+
+    useEffect(() => {
+    if (!item) {
+        setFindCartError("Item not given");
+        return;
+    }
+
+    if (!user?.id) {
+        setFindCartError("Please sign in to view item");
+        return;
+    }
+
+    const controller = new AbortController();
+
+    async function findInCard() {
+        try {
+            setFindCartError(null);
+
+            const query = new URLSearchParams({
+                userId: String(user!.id),
+                itemId: String(item!.id),
+            });
+
+            const response = await fetch(
+                `http://localhost:8080/api/cart/exists/item?${query.toString()}`,
+                {
+                    credentials: "include",
+                    signal: controller.signal,
+                }
+            );
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                setFindCartError(data.error || "Could not check if item is already in the cart");
+                return;
+            }
+            if(Number(data.quantity)!=0){
+                setIsInCart(true);
+                setQty(Number(data.quantity));
+            }else{
+                setIsInCart(false);
+            }
+            
+        } catch (err) {
+            if ((err as Error).name !== "AbortError") {
+                setFindCartError("Network error while checking if the item is already in the cart");
+            }
+        }
+    }
+
+    findInCard();
+
+    return () => controller.abort();
+}, [item, user?.id]);
 
     const handleAddToCart = async () => {
         if (!item || outOfStock || isAdding) return;
@@ -55,6 +112,7 @@ export function ItemPage() {
             }
 
             setAddedSuccess(true);
+            setIsInCart(true);
         } catch {
             setCartError("Network error while adding item to cart");
         } finally {
@@ -126,12 +184,15 @@ export function ItemPage() {
                                         {outOfStock ? "Out of stock" : `${stockCount} in stock`}
                                     </span>
 
-                                    <div className="inline-flex items-center justify-between min-w-[7.5rem] rounded-sm border border-zinc-300 bg-white px-3 py-1.5">
+                                    <fieldset
+                                        disabled={outOfStock || isIncart}
+                                        className="inline-flex items-center justify-between min-w-[7.5rem] rounded-sm border border-zinc-300 bg-white px-3 py-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
                                         <button
                                             type="button"
-                                            disabled={outOfStock || qty <= 1}
+                                            disabled={outOfStock || isIncart || qty <= 1}
                                             onClick={() => setQty((q) => Math.max(1, q - 1))}
-                                            className="px-2 text-lg font-bold text-zinc-900 disabled:opacity-40 cursor-pointer"
+                                            className="px-2 text-lg font-bold text-zinc-900 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                                         >
                                             -
                                         </button>
@@ -140,25 +201,40 @@ export function ItemPage() {
                                         </span>
                                         <button
                                             type="button"
-                                            disabled={outOfStock || qty >= stockCount}
+                                            disabled={outOfStock || isIncart || qty >= stockCount}
                                             onClick={() => setQty((q) => Math.min(stockCount, q + 1))}
-                                            className="px-2 text-lg font-bold text-zinc-900 disabled:opacity-40 cursor-pointer"
+                                            className="px-2 text-lg font-bold text-zinc-900 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                                         >
                                             +
                                         </button>
-                                    </div>
+                                    </fieldset>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    disabled={outOfStock || isAdding}
-                                    className="w-fit rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 px-7 py-2.5 text-sm sm:text-base font-semibold text-white shadow-xs disabled:opacity-50 transition cursor-pointer"
-                                    onClick={handleAddToCart}
-                                >
-                                    {isAdding ? "Adding..." : "Add to cart"}
-                                </button>
+                                {isIncart ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => {}}
+                                        className="w-fit rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 px-7 py-2.5 text-sm sm:text-base font-semibold text-white shadow-xs disabled:opacity-50 transition cursor-pointer"
+                                    >
+                                        Remove from cart
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        disabled={outOfStock || isAdding}
+                                        className="w-fit rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 px-7 py-2.5 text-sm sm:text-base font-semibold text-white shadow-xs disabled:opacity-50 transition cursor-pointer"
+                                        onClick={handleAddToCart}
+                                    >
+                                        {isAdding ? "Adding..." : "Add to cart"}
+                                    </button>
+                                )}
                             </div>
 
+                            {findCartError && (
+                                <p className="mt-2.5 text-sm font-medium text-red-600">
+                                    {findCartError}
+                                </p>
+                            )}
                             {cartError && (
                                 <p className="mt-2.5 text-sm font-medium text-red-600">
                                     {cartError}

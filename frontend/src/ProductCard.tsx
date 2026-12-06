@@ -13,8 +13,8 @@ export interface ProductItem {
 interface ProductCardProps {
     item: ProductItem;
     variant?: "customer" | "admin";
-    clickable? : boolean
-    onAddToCart?: (item: ProductItem) => void;
+    clickable?: boolean;
+    onViewItem?: (item: ProductItem) => void;
     onEdit?: (item: ProductItem) => void;
 }
 
@@ -22,9 +22,11 @@ export function ProductCard({
     item,
     variant = "customer",
     clickable = false,
-    onAddToCart,
+    onViewItem,
     onEdit,
 }: ProductCardProps) {
+    const itemPath = `/items/${encodeURIComponent(item.name)}`;
+
     return (
         <div
             className={
@@ -73,7 +75,7 @@ export function ProductCard({
                 <div className={clickable ? "space-y-0.5" : "space-y-1.5"}>
                     {clickable ? (
                         <Link
-                            to={`/items/${encodeURIComponent(item.name)}`}
+                            to={itemPath}
                             state={{ item }}
                             className="relative inline-block text-sm sm:text-base font-bold text-zinc-900 line-clamp-1 break-words transition-colors duration-200 hover:text-indigo-700 cursor-pointer after:content-[''] after:absolute after:left-0 after:-bottom-0.5 after:h-[2px] after:w-0 after:bg-gradient-to-r after:from-slate-800 after:via-indigo-700 after:to-indigo-600 after:rounded-full after:transition-all after:duration-300 after:ease-out hover:after:w-full"
                         >
@@ -84,6 +86,7 @@ export function ProductCard({
                             {item.name}
                         </p>
                     )}
+
                     <p
                         className={
                             clickable
@@ -124,20 +127,19 @@ export function ProductCard({
                         >
                             Edit
                         </button>
-
-                        
                     ) : (
-                        <button
-                            type="button"
-                            onClick={() => onAddToCart?.(item)}
+                        <Link
+                            to={itemPath}
+                            state={{ item }}
+                            onClick={() => onViewItem?.(item)}
                             className={
                                 clickable
                                     ? "rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 active:scale-[0.98] transition cursor-pointer"
                                     : "rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 active:scale-[0.98] transition cursor-pointer"
                             }
                         >
-                            Add to cart
-                        </button>
+                            View Item
+                        </Link>
                     )}
                 </div>
             </div>
