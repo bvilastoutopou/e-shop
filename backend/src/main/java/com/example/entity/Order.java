@@ -29,6 +29,10 @@ public class Order {
     )
     private User user;
 
+    @Column(name = "stripe_session_id", unique = true)
+    private String stripeSessionId;
+
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -81,5 +85,13 @@ public class Order {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public String getStripeSessionId() {
+        return stripeSessionId;
+    }
+
+    public void setStripeSessionId(String stripeSessionId) {
+        this.stripeSessionId = stripeSessionId;
     }
 }

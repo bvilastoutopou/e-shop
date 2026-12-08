@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ProductCard, type ProductItem } from "./ProductCard"; // adjust path if needed
 import { Link, useNavigate } from "react-router-dom";
 import { Navbar } from "./Navbar";
-import { AdminSidebar } from "./AdminSidebar";
+import { AdminSidebar, type AdminSection } from "./AdminSidebar";
 
 export function AdminDashboard() {
     const navigate = useNavigate();
@@ -45,11 +45,16 @@ export function AdminDashboard() {
         return () => controller.abort();
     }, []);
 
-    const filteredItems = items.filter((item) => {
-        const q = search.trim().toLowerCase();
-        if (!q) return true;
-        return item.name.toLowerCase().includes(q);
-    });
+    function handleSearch() {
+        const trimmed = search.trim();
+        if (!trimmed) return;
+
+        navigate(`/results`, {
+            state: {
+                initialQ: trimmed,
+            },
+        });
+    }
 
     function handleEdit(item: ProductItem) {
         navigate(`/admin/manage/items`, {
@@ -60,16 +65,31 @@ export function AdminDashboard() {
         });
     }
 
+    function handleSelectSection(section: AdminSection) {
+        if (section === "items") {
+            navigate("/admin/dashboard/items");
+        } else if (section === "orders") {
+            navigate("/admin/dashboard/orders");
+        } else if (section === "audit-logs") {
+            navigate("/admin/dashboard/logs");
+        } else if (section === "users") {
+            navigate("/admin/dashboard/users");
+        }
+    }
+
     return (
         <div className="min-h-screen bg-zinc-50 text-zinc-900">
             <Navbar
                 search={search}
                 setSearch={setSearch}
-                onSearch={() => {}}
+                onSearch={handleSearch}
             />
 
             <div className="pt-16 flex min-h-screen">
-                <AdminSidebar activeSection="items" />
+                <AdminSidebar
+                    activeSection="items"
+                    onSelectSection={handleSelectSection}
+                />
 
                 <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 pb-24 max-w-7xl mx-auto">
                     <div className="mb-6">
@@ -90,15 +110,15 @@ export function AdminDashboard() {
                         </p>
                     )}
 
-                    {!loading && !error && filteredItems.length === 0 && (
+                    {!loading && !error && items.length === 0 && (
                         <p className="text-sm sm:text-base lg:text-lg xl:text-sm text-zinc-500">
                             No items found.
                         </p>
                     )}
 
-                    {!loading && !error && filteredItems.length > 0 && (
+                    {!loading && !error && items.length > 0 && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
-                            {filteredItems.map((item) => (
+                            {items.map((item) => (
                                 <ProductCard
                                     key={item.id}
                                     item={item}

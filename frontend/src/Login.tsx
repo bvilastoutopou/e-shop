@@ -148,13 +148,6 @@ export function Login() {
                                 className="h-4 w-4 md:h-5 md:w-5 lg:h-5 lg:w-5 xl:h-4 xl:w-4 rounded-sm border-zinc-300 text-indigo-600 focus:ring-indigo-500/30 accent-indigo-600 cursor-pointer"
                             />
                         </div>
-
-                        <a
-                            href="#"
-                            className="text-xs sm:text-sm md:text-base lg:text-lg xl:text-sm font-semibold text-indigo-700 hover:text-indigo-900 hover:underline underline-offset-2"
-                        >
-                            Forgot password?
-                        </a>
                     </div>
 
                     <button

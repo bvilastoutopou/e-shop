@@ -4,6 +4,7 @@ CREATE TABLE users (
     user_name VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL CHECK (role IN ('CUSTOMER', 'ADMIN')) DEFAULT 'CUSTOMER',
+    stripe_customer_id VARCHAR(255) UNIQUE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -31,6 +32,7 @@ CREATE TABLE orders (
     total_price DECIMAL(10,2) NOT NULL CHECK (total_price >= 0),
     status VARCHAR(20) NOT NULL CHECK (status IN ('CART','PENDING','ACCEPTED','SHIPPED','COMPLETED','CANCELED')) DEFAULT 'CART',
     user_id INT NOT NULL,
+    stripe_session_id VARCHAR(255) UNIQUE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_user
     FOREIGN KEY (user_id)
@@ -133,33 +135,6 @@ END;
 $$;
 
 
-CREATE OR REPLACE FUNCTION update_order_total_price()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    target_order_id INT;
-BEGIN
-    target_order_id := COALESCE(NEW.order_id, OLD.order_id);
-
-    UPDATE orders
-    SET total_price = (
-        SELECT COALESCE(SUM(quantity * price_at_purchase), 0.00)
-        FROM order_items
-        WHERE order_id = target_order_id
-    )
-    WHERE id = target_order_id;
-
-    RETURN COALESCE(NEW, OLD);
-END;
-$$;
-
-CREATE TRIGGER trg_update_order_total_price
-AFTER INSERT OR UPDATE OR DELETE ON order_items
-FOR EACH ROW
-EXECUTE FUNCTION update_order_total_price();
-
-
 CREATE OR REPLACE PROCEDURE finalize_order_from_cart(p_order_id INT)
 LANGUAGE plpgsql
 AS $$
@@ -225,6 +200,107 @@ BEGIN
     
 END;
 $$;
+
+
+CREATE OR REPLACE PROCEDURE cancel_order_and_restock(p_order_id INT, p_user_id INT)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_status VARCHAR(20);
+    v_order_user_id INT;
+    v_item_id INT;
+    v_qty INT;
+    v_role VARCHAR(20);
+    v_is_owner BOOL := FALSE;
+BEGIN
+    SELECT status, user_id
+    INTO v_status, v_order_user_id
+    FROM orders
+    WHERE id = p_order_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Order % does not exist', p_order_id;
+    END IF;
+
+    SELECT role
+    INTO v_role
+    FROM users
+    WHERE id = p_user_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'User % does not exist', p_user_id;
+    END IF;
+
+    v_is_owner := (v_order_user_id = p_user_id);
+
+    IF v_role <> 'ADMIN' AND NOT v_is_owner THEN
+        RAISE EXCEPTION 'You are not allowed to cancel this order';
+    END IF;
+
+    IF v_role <> 'ADMIN' AND v_status = 'SHIPPED' THEN
+        RAISE EXCEPTION 'Shipped orders can only be canceled by an admin';
+    END IF;
+
+    IF v_status = 'CART' THEN
+        RAISE EXCEPTION 'Cannot cancel an active cart';
+    END IF;
+
+    IF v_status = 'COMPLETED' THEN
+        RAISE EXCEPTION 'Cannot cancel a completed order';
+    END IF;
+
+    IF v_status = 'CANCELED' THEN
+        RAISE EXCEPTION 'Order % is already canceled', p_order_id;
+    END IF;
+
+    IF v_status <> 'SHIPPED' THEN
+        FOR v_item_id, v_qty IN
+            SELECT oi.item_id, oi.quantity
+            FROM order_items oi
+            WHERE oi.order_id = p_order_id
+            ORDER BY oi.item_id ASC
+        LOOP
+            UPDATE items
+            SET stock = stock + v_qty
+            WHERE id = v_item_id;
+        END LOOP;
+    END IF;
+
+    UPDATE orders
+    SET status = 'CANCELED'
+    WHERE id = p_order_id;
+END;
+$$;
+
+
+CREATE OR REPLACE FUNCTION update_order_total_price()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    target_order_id INT;
+BEGIN
+    target_order_id := COALESCE(NEW.order_id, OLD.order_id);
+
+    UPDATE orders
+    SET total_price = (
+        SELECT COALESCE(SUM(quantity * price_at_purchase), 0.00)
+        FROM order_items
+        WHERE order_id = target_order_id
+    )
+    WHERE id = target_order_id;
+
+    RETURN COALESCE(NEW, OLD);
+END;
+$$;
+
+CREATE TRIGGER trg_update_order_total_price
+AFTER INSERT OR UPDATE OR DELETE ON order_items
+FOR EACH ROW
+EXECUTE FUNCTION update_order_total_price();
+
+
 
 CREATE OR REPLACE FUNCTION log_user_created()
 RETURNS TRIGGER
@@ -378,44 +454,6 @@ FOR EACH ROW
 EXECUTE FUNCTION log_item_updated();
 
 
-CREATE OR REPLACE FUNCTION log_item_deleted()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
-DECLARE
-    v_category_name VARCHAR(50);
-BEGIN
-    SELECT name
-    INTO v_category_name
-    FROM categories
-    WHERE id = OLD.category_id;
-
-    INSERT INTO audit_logs (table_name, action_type, description)
-    VALUES (
-        'items',
-        'DELETE',
-        format(
-            'Item deleted: id=%s, name="%s", description="%s", category="%s" (id=%s), price=%s, stock=%s, image_url="%s"',
-            OLD.id,
-            OLD.name,
-            OLD.description,
-            COALESCE(v_category_name, 'unknown'),
-            OLD.category_id,
-            OLD.price,
-            OLD.stock,
-            OLD.image_url
-        )
-    );
-
-    RETURN OLD;
-END;
-$$;
-
-CREATE TRIGGER trg_log_item_deleted
-AFTER DELETE ON items
-FOR EACH ROW
-EXECUTE FUNCTION log_item_deleted();
-
 
 CREATE OR REPLACE FUNCTION log_order_status_changed()
 RETURNS TRIGGER
@@ -454,5 +492,28 @@ CREATE TRIGGER trg_log_order_status_changed
 AFTER UPDATE OF status ON orders
 FOR EACH ROW
 EXECUTE FUNCTION log_order_status_changed();
+
+CREATE OR REPLACE FUNCTION sync_cart_item_price()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.price IS DISTINCT FROM OLD.price THEN
+        UPDATE order_items oi
+        SET price_at_purchase = NEW.price
+        FROM orders o
+        WHERE o.id = oi.order_id
+          AND oi.item_id = NEW.id
+          AND o.status = 'CART';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_sync_cart_item_price
+AFTER UPDATE OF price ON items
+FOR EACH ROW
+EXECUTE FUNCTION sync_cart_item_price();
 
 

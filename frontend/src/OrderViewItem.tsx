@@ -11,11 +11,13 @@ export interface OrderItemSummary {
     totalPrice: number;
     status: OrderStatus;
     createdAt: string;
+    username?: string | null;
 }
 
 interface OrderViewItemProps {
     order: OrderItemSummary;
     onViewOrder?: (order: OrderItemSummary) => void;
+    showUsername?: boolean;
 }
 
 function formatStatusBadge(status: OrderStatus): string {
@@ -41,7 +43,13 @@ function formatCreatedAt(value: string): string {
     return parsed.toLocaleString();
 }
 
-export function OrderViewItem({ order, onViewOrder }: OrderViewItemProps) {
+export function OrderViewItem({
+    order,
+    onViewOrder,
+    showUsername = false,
+}: OrderViewItemProps) {
+    const displayUsername = showUsername || Boolean(order.username);
+
     return (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6 py-4 border-b border-zinc-200 text-zinc-900">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 flex-1 min-w-0">
@@ -53,6 +61,17 @@ export function OrderViewItem({ order, onViewOrder }: OrderViewItemProps) {
                         #{order.id}
                     </span>
                 </div>
+
+                {displayUsername && (
+                    <div className="min-w-[7rem]">
+                        <span className="block text-xs uppercase tracking-wider text-zinc-500">
+                            User
+                        </span>
+                        <span className="text-sm font-semibold text-zinc-800">
+                            {order.username || "—"}
+                        </span>
+                    </div>
+                )}
 
                 <div className="min-w-[8rem]">
                     <span className="block text-xs uppercase tracking-wider text-zinc-500">

@@ -20,6 +20,8 @@ export function Navbar({
     const [loggingOut, setLoggingOut] = useState(false);
     const menuRef = useRef<HTMLDivElement | null>(null);
 
+    const isAdmin = user?.role?.toUpperCase() === "ADMIN";
+
     useEffect(() => {
         function handleClickOutside(e: MouseEvent) {
             if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -47,7 +49,7 @@ export function Navbar({
                 Eshop
             </div>
 
-            {setSearch!=null && onSearch !=null ? (
+            {setSearch != null && onSearch != null ? (
                 <input
                     id="search"
                     placeholder="Search Items"
@@ -56,10 +58,10 @@ export function Navbar({
                     className="justify-self-center w-full max-w-48 sm:max-w-72 md:max-w-md lg:max-w-xl xl:max-w-none xl:w-[28rem] h-10 sm:h-11 lg:h-12 xl:h-11 text-sm sm:text-base lg:text-lg xl:text-base placeholder:text-sm sm:placeholder:text-base lg:placeholder:text-lg xl:placeholder:text-base text-left bg-white text-zinc-900 placeholder:text-zinc-400 py-2 px-3.5 sm:px-4 lg:px-4.5 xl:px-4 focus:outline-none focus:ring-2 focus:ring-indigo-300/60 rounded-sm border border-indigo-900/20"
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                        onSearch?.();
-                    }
-                }}
+                        if (e.key === "Enter") {
+                            onSearch?.();
+                        }
+                    }}
                 />
             ) : (
                 <div />
@@ -79,15 +81,28 @@ export function Navbar({
                 {menuOpen && (
                     <div className="absolute right-0 mt-2 w-52 lg:w-60 xl:w-52 rounded-md bg-white shadow-lg border border-zinc-200 py-1.5 text-zinc-800 z-30">
                         {loading ? (
-                            <p className="px-4 py-2 text-sm lg:text-base xl:text-sm text-zinc-500">Checking session...</p>
+                            <p className="px-4 py-2 text-sm lg:text-base xl:text-sm text-zinc-500">
+                                Checking session...
+                            </p>
                         ) : user ? (
                             <>
                                 <div className="px-4 py-2 border-b border-zinc-100">
                                     <p className="text-sm lg:text-base xl:text-sm font-bold text-zinc-900 truncate">
                                         {user.username}
                                     </p>
-                                    <p className="text-xs lg:text-sm xl:text-xs text-zinc-500 truncate">{user.role}</p>
+                                    <p className="text-xs lg:text-sm xl:text-xs text-zinc-500 truncate">
+                                        {user.role}
+                                    </p>
                                 </div>
+                                {!isAdmin && (
+                                    <Link
+                                        to="/orders"
+                                        onClick={() => setMenuOpen(false)}
+                                        className="block px-4 py-2.5 text-sm lg:text-base xl:text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
+                                    >
+                                        All Orders
+                                    </Link>
+                                )}
                                 <button
                                     type="button"
                                     disabled={loggingOut}

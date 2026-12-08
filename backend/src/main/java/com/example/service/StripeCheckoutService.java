@@ -2,13 +2,18 @@ package com.example.service;
 
 import com.example.dao.OrderItemDao;
 import com.example.entity.Item;
+import com.example.entity.Order;
 import com.example.entity.OrderItem;
+import com.example.entity.User;
 import com.stripe.Stripe;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Customer;
 import com.stripe.model.checkout.Session;
+import com.stripe.param.CustomerCreateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,8 +30,14 @@ public class StripeCheckoutService {
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
-    @Autowired
-    private OrderItemDao orderItemDao;
+    private final OrderItemDao orderItemDao;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public StripeCheckoutService(OrderItemDao orderItemDao) {
+        this.orderItemDao = orderItemDao;
+    }
 
     @PostConstruct
     public void init() {
@@ -35,14 +46,59 @@ public class StripeCheckoutService {
 
     public record LineItemInput(String name, BigDecimal unitPrice, long quantity) {}
 
+    private String getOrCreateStripeCustomerId(User user) throws StripeException {
+        String existingCustomerId = user.getStripeCustomerId();
+        if (existingCustomerId != null && !existingCustomerId.isBlank()) {
+            return existingCustomerId;
+        }
+
+        CustomerCreateParams customerParams = CustomerCreateParams.builder()
+                .setEmail(user.getEmail())
+                .setName(user.getUsername())
+                .putMetadata("user_id", String.valueOf(user.getId()))
+                .build();
+
+        Customer customer = Customer.create(customerParams);
+        user.setStripeCustomerId(customer.getId());
+        entityManager.merge(user);
+        return customer.getId();
+    }
+
+    private List<SessionCreateParams.ShippingAddressCollection.AllowedCountry> allowedCountries() {
+        return List.of(
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.GR,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.US,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.GB,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.DE,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.FR,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.IT,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.ES,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.NL,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.CA,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.AU,
+                SessionCreateParams.ShippingAddressCollection.AllowedCountry.JP
+        );
+    }
+
     @Transactional
     public Session createCheckoutSessionFromCart(Integer userId) throws StripeException {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID must not be null.");
+        }
+
+        User user = entityManager.find(User.class, userId);
+        if (user == null) {
+            throw new IllegalArgumentException("User not found: " + userId);
+        }
+
         List<OrderItem> cartItems = orderItemDao.findItemsInActiveCart(userId);
         if (cartItems == null || cartItems.isEmpty()) {
             throw new IllegalStateException("Cart is empty.");
         }
 
-        Integer orderId = cartItems.get(0).getOrder().getId();
+        Order order = cartItems.get(0).getOrder();
+        Integer orderId = order.getId();
+        String stripeCustomerId = getOrCreateStripeCustomerId(user);
 
         List<SessionCreateParams.LineItem> lineItems = cartItems.stream()
                 .map(oi -> {
@@ -71,8 +127,10 @@ public class StripeCheckoutService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setCustomer(stripeCustomerId)
                 .setClientReferenceId(String.valueOf(userId))
                 .putMetadata("order_id", String.valueOf(orderId))
+                .putMetadata("user_id", String.valueOf(userId))
                 .setAllowPromotionCodes(true)
                 .setSuccessUrl(frontendUrl + "/checkout/success?session_id={CHECKOUT_SESSION_ID}")
                 .setCancelUrl(frontendUrl + "/cart")
@@ -84,29 +142,38 @@ public class StripeCheckoutService {
                 )
                 .setShippingAddressCollection(
                         SessionCreateParams.ShippingAddressCollection.builder()
-                                .addAllAllowedCountry(List.of(
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.GR,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.US,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.GB,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.DE,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.FR,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.IT,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.ES,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.NL,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.CA,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.AU,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.JP
-                                ))
+                                .addAllAllowedCountry(allowedCountries())
                                 .build()
                 )
                 .addAllLineItem(lineItems)
                 .build();
 
-        return Session.create(params);
+        Session session = Session.create(params);
+
+        Order managedOrder = entityManager.find(Order.class, orderId);
+        if (managedOrder != null) {
+            managedOrder.setStripeSessionId(session.getId());
+        }
+
+        return session;
     }
 
+    @Transactional
     public Session createCheckoutSession(Integer userId, List<LineItemInput> cartItems)
             throws StripeException {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID must not be null.");
+        }
+        if (cartItems == null || cartItems.isEmpty()) {
+            throw new IllegalArgumentException("Cart items must not be empty.");
+        }
+
+        User user = entityManager.find(User.class, userId);
+        if (user == null) {
+            throw new IllegalArgumentException("User not found: " + userId);
+        }
+
+        String stripeCustomerId = getOrCreateStripeCustomerId(user);
 
         List<SessionCreateParams.LineItem> lineItems = cartItems.stream()
                 .map(item -> SessionCreateParams.LineItem.builder()
@@ -127,7 +194,9 @@ public class StripeCheckoutService {
 
         SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setCustomer(stripeCustomerId)
                 .setClientReferenceId(String.valueOf(userId))
+                .putMetadata("user_id", String.valueOf(userId))
                 .setSuccessUrl(frontendUrl + "/checkout/success?session_id={CHECKOUT_SESSION_ID}")
                 .setCancelUrl(frontendUrl + "/cart")
                 .setBillingAddressCollection(SessionCreateParams.BillingAddressCollection.REQUIRED)
@@ -138,19 +207,7 @@ public class StripeCheckoutService {
                 )
                 .setShippingAddressCollection(
                         SessionCreateParams.ShippingAddressCollection.builder()
-                                .addAllAllowedCountry(List.of(
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.GR,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.US,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.GB,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.DE,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.FR,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.IT,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.ES,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.NL,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.CA,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.AU,
-                                        SessionCreateParams.ShippingAddressCollection.AllowedCountry.JP
-                                ))
+                                .addAllAllowedCountry(allowedCountries())
                                 .build()
                 )
                 .addAllLineItem(lineItems)

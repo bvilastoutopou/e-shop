@@ -26,6 +26,7 @@ export function ProductCard({
     onEdit,
 }: ProductCardProps) {
     const itemPath = `/items/${encodeURIComponent(item.name)}`;
+    const showOutOfStock = variant !== "admin" && item.stock === 0;
 
     return (
         <div
@@ -87,15 +88,29 @@ export function ProductCard({
                         </p>
                     )}
 
-                    <p
-                        className={
-                            clickable
-                                ? "text-sm font-semibold text-zinc-700"
-                                : "text-base md:text-lg font-medium text-zinc-700"
-                        }
-                    >
-                        {`${item.price ?? 0} $`}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                        <p
+                            className={
+                                clickable
+                                    ? "text-sm font-semibold text-zinc-700"
+                                    : "text-base md:text-lg font-medium text-zinc-700"
+                            }
+                        >
+                            {`${item.price ?? 0} $`}
+                        </p>
+
+                        {showOutOfStock && (
+                            <span className="inline-flex items-center rounded-sm bg-rose-50 border border-rose-200 px-2 py-0.5 text-[11px] font-semibold text-rose-700 whitespace-nowrap">
+                                Out of stock
+                            </span>
+                        )}
+
+                        {variant === "admin" && typeof item.stock === "number" && (
+                            <span className="text-xs font-medium text-zinc-500">
+                                Stock: {item.stock}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
                 <div
@@ -115,10 +130,10 @@ export function ProductCard({
                         {item.category?.trim() || "Random"}
                     </p>
 
-                    {variant === "admin" ? (
+                    {variant === "admin" && onEdit ? (
                         <button
                             type="button"
-                            onClick={() => onEdit?.(item)}
+                            onClick={() => onEdit(item)}
                             className={
                                 clickable
                                     ? "rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 active:scale-[0.98] transition cursor-pointer"
@@ -127,19 +142,22 @@ export function ProductCard({
                         >
                             Edit
                         </button>
-                    ) : (
+                    ) : clickable ? (
                         <Link
                             to={itemPath}
                             state={{ item }}
                             onClick={() => onViewItem?.(item)}
-                            className={
-                                clickable
-                                    ? "rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 active:scale-[0.98] transition cursor-pointer"
-                                    : "rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 active:scale-[0.98] transition cursor-pointer"
-                            }
+                            className="rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:from-slate-900 hover:via-indigo-800 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 active:scale-[0.98] transition cursor-pointer"
                         >
                             View Item
                         </Link>
+                    ) : (
+                        <button
+                            type="button"
+                            className="rounded-sm bg-gradient-to-r from-slate-800 via-indigo-700 to-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-xs cursor-default"
+                        >
+                            View Item
+                        </button>
                     )}
                 </div>
             </div>

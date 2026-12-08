@@ -23,7 +23,7 @@ public class OrderInventoryService {
             propagation = Propagation.REQUIRED,
             rollbackFor = Exception.class
     )
-    public Order finalizeOrderInDb(Integer orderId) {
+    public Order finalizeOrderInDb(Integer orderId, String stripeSessionId) {
         if (orderId == null) {
             throw new IllegalArgumentException("Order ID must not be null");
         }
@@ -33,7 +33,12 @@ public class OrderInventoryService {
             throw new IllegalStateException("Order not found: " + orderId);
         }
 
+        if (stripeSessionId != null && !stripeSessionId.isBlank()) {
+            order.setStripeSessionId(stripeSessionId);
+        }
+
         if (order.getStatus() != Status.CART) {
+            orderDao.getEntityManager().flush();
             return order;
         }
 

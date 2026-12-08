@@ -5,14 +5,19 @@ import { CartItem, type CartItem as CartItemType } from "./CartItem";
 import { CheckoutCard } from "./CheckOutCard";
 import { useAuth } from "./AuthContext";
 
+interface CartItemWithStock extends CartItemType {
+    stock: number | null;
+}
+
 export function CartView() {
     const navigate = useNavigate();
     const { user } = useAuth();
 
     const [search, setSearch] = useState("");
-    const [items, setItems] = useState<CartItemType[]>([]);
+    const [items, setItems] = useState<CartItemWithStock[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [updatingName, setUpdatingName] = useState<string | null>(null);
     const [isCheckingOut, setIsCheckingOut] = useState(false);
     const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
@@ -47,13 +52,25 @@ export function CartView() {
                 }
 
                 const data = await res.json();
-                const mapped: CartItemType[] = Array.isArray(data)
-                    ? data.map((d) => ({
-                          name: d.name,
-                          price: Number(d.priceAtPurchase) * Number(d.quantity),
-                          quantity: Number(d.quantity),
-                          imageUrl: d.imageUrl ?? null,
-                      }))
+                const mapped: CartItemWithStock[] = Array.isArray(data)
+                    ? data.map((d) => {
+                          const qty = Number(d.quantity);
+                          const unitPrice = Number(d.priceAtPurchase);
+                          const rawStock = d.stock ?? d.availableStock ?? d.itemStock;
+                          const stock =
+                              rawStock !== undefined && rawStock !== null && !Number.isNaN(Number(rawStock))
+                                  ? Number(rawStock)
+                                  : null;
+
+                          return {
+                              name: d.name,
+                              unitPrice,
+                              price: Math.round(unitPrice * qty * 100) / 100,
+                              quantity: qty,
+                              imageUrl: d.imageUrl ?? null,
+                              stock,
+                          };
+                      })
                     : [];
 
                 setItems(mapped);
@@ -82,11 +99,71 @@ export function CartView() {
         });
     }
 
+    async function updateQuantity(targetItem: CartItemType, nextQuantity: number) {
+        if (!user?.id || nextQuantity <= 0 || updatingName) return;
+
+        try {
+            setError(null);
+            setUpdatingName(targetItem.name);
+
+            const query = new URLSearchParams({
+                userId: String(user.id),
+                name: targetItem.name,
+                quantity: String(nextQuantity),
+            });
+
+            const res = await fetch(
+                `http://localhost:8080/api/cart/update/item?${query.toString()}`,
+                {
+                    method: "PUT",
+                    credentials: "include",
+                }
+            );
+
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                throw new Error(data.error || `Request failed with status ${res.status}`);
+            }
+
+            const resolvedUnitPrice =
+                targetItem.unitPrice ??
+                (targetItem.quantity > 0 ? targetItem.price / targetItem.quantity : targetItem.price);
+
+            setItems((prev) =>
+                prev.map((item) =>
+                    item.name === targetItem.name
+                        ? {
+                              ...item,
+                              unitPrice: resolvedUnitPrice,
+                              quantity: nextQuantity,
+                              price: Math.round(resolvedUnitPrice * nextQuantity * 100) / 100,
+                          }
+                        : item
+                )
+            );
+        } catch (err) {
+            setError((err as Error).message || "Failed to update quantity");
+        } finally {
+            setUpdatingName(null);
+        }
+    }
+
+    function handleIncrement(item: CartItemType) {
+        updateQuantity(item, item.quantity + 1);
+    }
+
+    function handleDecrement(item: CartItemType) {
+        if (item.quantity <= 1) return;
+        updateQuantity(item, item.quantity - 1);
+    }
+
     async function handleRemove(itemToRemove: CartItemType) {
         if (!user?.id) return;
 
         try {
             setError(null);
+            setUpdatingName(itemToRemove.name);
 
             const query = new URLSearchParams({
                 userId: String(user.id),
@@ -110,6 +187,8 @@ export function CartView() {
             );
         } catch (err) {
             setError((err as Error).message || "Failed to remove item");
+        } finally {
+            setUpdatingName(null);
         }
     }
 
@@ -183,13 +262,26 @@ export function CartView() {
                 {!loading && !error && items.length > 0 && (
                     <div className="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
                         <div className="w-full lg:w-1/2 flex flex-col">
-                            {items.map((item) => (
-                                <CartItem
-                                    key={item.name}
-                                    item={item}
-                                    onRemove={handleRemove}
-                                />
-                            ))}
+                            {items.map((item) => {
+                                const lowStock = item.stock !== null && item.quantity > item.stock;
+
+                                return (
+                                    <div key={item.name} className="relative">
+                                        {lowStock && (
+                                            <span className="inline-block mb-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                                                Not enough stock
+                                            </span>
+                                        )}
+                                        <CartItem
+                                            item={item}
+                                            disabled={updatingName === item.name}
+                                            onIncrement={handleIncrement}
+                                            onDecrement={handleDecrement}
+                                            onRemove={handleRemove}
+                                        />
+                                    </div>
+                                );
+                            })}
                         </div>
 
                         <div className="w-full lg:w-1/2 flex justify-center shrink-0">
@@ -197,7 +289,7 @@ export function CartView() {
                                 totalPrice={totalPrice}
                                 onCheckout={handleCheckout}
                                 isCheckingOut={isCheckingOut}
-                                disabled={!user?.id || items.length === 0}
+                                disabled={!user?.id || items.length === 0 || updatingName !== null}
                                 error={checkoutError}
                             />
                         </div>
